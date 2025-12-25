@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nô en 2025</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Nunito:wght@300;600;800&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- 1. CORE & RESET --- */
+        :root {
+            --primary: #d42426;
+            --dark: #141e30;
+            --light: #f8f9fa;
+            --gold: #fccb06;
+            --green-dark: #0d3b20;
+            --green-mid: #165b33;
+            --green-light: #2ecc71;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+            color: var(--light);
+            height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #app { position: relative; width: 100%; height: 100%; }
+        #bg-canvas { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; }
+
+        /* --- SCENE MANAGER --- */
+        .scene {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: none; flex-direction: column;
+            justify-content: center; align-items: center;
+            padding: 20px; opacity: 0;
+            transition: opacity 0.8s ease-in-out;
+            z-index: 10;
+        }
+        .scene.active { display: flex; opacity: 1; }
+
+        /* --- COMMON UI --- */
+        .btn {
+            background: linear-gradient(135deg, var(--primary), #a01a1c);
+            color: white; border: none; padding: 15px 40px;
+            font-size: 1.2rem; border-radius: 50px; font-weight: bold;
+            box-shadow: 0 5px 15px rgba(212, 36, 38, 0.4);
+            cursor: pointer; transition: transform 0.2s;
+            font-family: 'Mountains of Christmas', cursive;
+            margin-top: 20px; z-index: 100;
+        }
+        .btn:active { transform: scale(0.95); }
+
+        .loader {
+            border: 5px solid rgba(255,255,255,0.1); border-top: 5px solid var(--primary);
+            border-radius: 50%; width: 50px; height: 50px;
+            animation: spin 1s linear infinite; margin-bottom: 20px;
+        }
+
+        /* --- MEMORY GAME --- */
+        .memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 0; perspective: 1000px; }
+        .card { width: 65px; height: 65px; position: relative; transform-style: preserve-3d; transition: transform 0.5s; cursor: pointer; }
+        .card.flipped { transform: rotateY(180deg); }
+        .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .card-front { background: linear-gradient(45deg, #ff9a9e, #fad0c4); transform: rotateY(180deg); }
+        .card-back { background: linear-gradient(45deg, #2c3e50, #4ca1af); }
+        .card-back::before { content: '❓'; font-size: 1.5rem; opacity: 0.5; }
+
+        /* --- SCRATCH GAME --- */
+        .scratch-container { position: relative; width: 300px; height: 350px; border-radius: 15px; overflow: hidden; box-shadow: 0 0 20px rgba(255,255,255,0.2); }
+        .hidden-content { position: absolute; width: 100%; height: 100%; background: url('https://images.unsplash.com/photo-1512389142860-9c449e58a543?w=500&q=80') center/cover; }
+        #scratch-canvas { position: absolute; top: 0; left: 0; touch-action: none; }
+
+        /* --- NEW: BEAUTIFUL TREE STYLES --- */
+        .tree-wrapper {
+            position: relative; width: 320px; height: 480px; margin-top: -30px;
+            /* border: 1px solid red; Debug area */
+        }
+        .tree-stump {
+            position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+            width: 50px; height: 100px;
+            background: linear-gradient(to right, #3e2723, #5d4037, #3e2723);
+            border-radius: 5px; z-index: 0;
+            box-shadow: inset 0 10px 20px rgba(0,0,0,0.5);
+        }
+        /* Container cho các lớp lá */
+        /* --- CÂY THÔNG NHỌN (POINTY TREE) --- */
+		.tree-body {
+			position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+			width: 100%; height: 350px; z-index: 1;
+		}
+
+		.t-layer {
+			position: absolute; left: 50%; transform: translateX(-50%);
+			/* Cắt hình tam giác nhọn */
+			clip-path: polygon(50% 0%, 0% 100%, 100% 100%); 
+			background: linear-gradient(180deg, #2ecc71, #165b33); /* Màu xanh mượt hơn */
+			filter: drop-shadow(0 5px 5px rgba(0,0,0,0.3));
+		}
+
+		.tl1 { width: 300px; height: 140px; bottom: 40px; z-index: 2; background: linear-gradient(to bottom, #165b33, #0d3b20); }
+		.tl2 { width: 260px; height: 130px; bottom: 110px; z-index: 3; background: linear-gradient(to bottom, #27ae60, #165b33); }
+		.tl3 { width: 220px; height: 120px; bottom: 180px; z-index: 4; background: linear-gradient(to bottom, #2ecc71, #27ae60); }
+		.tl4 { width: 160px; height: 110px; bottom: 250px; z-index: 5; background: linear-gradient(to bottom, #58d68d, #2ecc71); }
+
+		/* --- ĐÈN LED DÂY (LED LIGHTS) --- */
+		.led-light {
+			position: absolute; width: 8px; height: 8px; border-radius: 50%;
+			z-index: 20;
+			animation: flash 1.5s infinite alternate;
+			box-shadow: 0 0 5px currentColor; /* Hiệu ứng tỏa sáng */
+		}
+		@keyframes flash {
+			0% { opacity: 0.4; transform: scale(0.8); }
+			100% { opacity: 1; transform: scale(1.2); box-shadow: 0 0 15px currentColor; }
+		}
+
+		/* --- ĐỒ TRANG TRÍ (VỚ, GẬY, CHÂU...) --- */
+		.ornament-item {
+			position: absolute; font-size: 1.5rem;
+			z-index: 15;
+			filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3));
+			animation: swing 3s infinite ease-in-out alternate;
+		}
+
+
+        /* --- DECOR TOOLS --- */
+        .decor-tools {
+            position: absolute; bottom: 20px; background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px); padding: 10px; border-radius: 20px;
+            display: flex; gap: 15px; z-index: 100;
+        }
+        .tool-item { font-size: 2rem; cursor: grab; transition: transform 0.2s; user-select: none; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5)); }
+        .tool-item:active { transform: scale(1.2); }
+        .on-tree { position: absolute; font-size: 2rem; animation: swing 2s infinite ease-in-out alternate; z-index: 10; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.3)); }
+
+        /* --- LETTER TREE --- */
+        .hanging-letter {
+            position: absolute; font-size: 2.5rem; cursor: pointer;
+            animation: swing 3s infinite ease-in-out alternate;
+            z-index: 50; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.3));
+            transition: transform 0.3s;
+        }
+        .hanging-letter:hover { transform: scale(1.2) rotate(10deg); }
+        .hanging-letter::after {
+            content: 'Mở thư'; font-size: 0.6rem; color: var(--gold);
+            position: absolute; bottom: -15px; left: 50%; transform: translateX(-50%);
+            opacity: 0.8; font-family: sans-serif; white-space: nowrap;
+        }
+
+        /* Modal Đọc Thư */
+        #reading-modal {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 200;
+            display: none; justify-content: center; align-items: center;
+            animation: fadeIn 0.5s;
+        }
+        .paper-content {
+            width: 90%; max-width: 450px; max-height: 70vh;
+            background: #fff; color: #333;
+            padding: 30px; border-radius: 5px;
+            font-family: 'Dancing Script', cursive; font-size: 1.4rem; line-height: 1.6;
+            overflow-y: auto; position: relative;
+            box-shadow: 0 0 30px rgba(255,255,255,0.2);
+            background-image: repeating-linear-gradient(#fff 0px, #fff 24px, #e1e1e1 25px);
+        }
+        .close-modal {
+            position: absolute; top: 10px; right: 15px;
+            font-size: 2rem; color: #c0392b; cursor: pointer;
+            font-family: sans-serif; font-weight: bold;
+        }
+
+        /* Animations */
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes swing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+
+        @media (max-height: 700px) { .tree-wrapper { transform: scale(0.8); margin-top: -80px; } }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <canvas id="bg-canvas"></canvas>
+        <audio id="bg-music" loop>
+            <source src="https://commondatastorage.googleapis.com/codeskulptor-assets/christmas.mp3" type="audio/mpeg">
+        </audio>
+
+        <div id="scene-loading" class="scene active">
+            <div class="loader"></div>
+            <h2>Đang tải gói quà yêu thương từ Duy Khoa gửi...</h2>
+        </div>
+
+        <div id="scene-intro" class="scene">
+            <h1 style="font-family: 'Dancing Script'; font-size: 3rem; color: var(--primary); text-shadow: 0 0 10px gold;">Merry Christmas</h1>
+            <p>Tặng em yêu ❤️</p>
+            <button class="btn" onclick="GameManager.nextScene()">Bắt đầu đi nha em yêu!</button>
+        </div>
+
+        <div id="scene-memory" class="scene">
+            <h2>Trò chơi ký ức của Duy Khoa</h2>
+            <div class="memory-grid" id="memory-board"></div>
+        </div>
+
+        <div id="scene-scratch" class="scene">
+            <h2>Bôi để xua tan băng giá</h2>
+            <div class="scratch-container">
+                <div class="hidden-content"></div>
+                <canvas id="scratch-canvas"></canvas>
+            </div>
+        </div>
+
+        <div id="scene-decor" class="scene">
+            <h2>Trang trí cây thông</h2>
+            
+            <div class="tree-wrapper" id="tree-zone">
+                <div class="tree-stump"></div>
+                <div class="tree-body">
+                    <div class="t-layer tl1"></div>
+                    <div class="t-layer tl2"></div>
+                    <div class="t-layer tl3"></div>
+                    <div class="t-layer tl4"></div>
+                </div>
+            </div>
+
+            <div class="decor-tools">
+                <div class="tool-item" draggable="true">🔴</div>
+                <div class="tool-item" draggable="true">🔔</div>
+                <div class="tool-item" draggable="true">🎁</div>
+                <div class="tool-item" draggable="true">🌟</div>
+            </div>
+            <button id="finish-decor-btn" class="btn" style="display:none;" onclick="GameManager.finishDecor()">Xong rồi em yêu!</button>
+        </div>
+
+        <div id="scene-letter" class="scene">
+            <h2 style="color:var(--gold); text-shadow:0 0 5px #000;">Cái cây giáng sinh</h2>
+            <p>Em yêu chọn lá thư trên cây nha!^^</p>
+            
+            <div class="tree-wrapper" id="letter-tree-zone" style="cursor: default;">
+                 <div class="tree-stump"></div>
+                 <div class="tree-body">
+                    <div class="t-layer tl1"></div>
+                    <div class="t-layer tl2"></div>
+                    <div class="t-layer tl3"></div>
+                    <div class="t-layer tl4"></div>
+                </div>
+            </div>
+
+            <button class="btn" onclick="location.reload()" style="margin-top: 30px;">Em cũng yêu anh!</button>
+
+            <div id="reading-modal">
+                <div class="paper-content">
+                    <div class="close-modal" onclick="LetterSystem.close()">×</div>
+                    <div id="modal-text"></div>
+                    <div style="text-align:right; margin-top:20px; font-weight:bold; font-size:1rem; color:#c0392b;">-- Duy Khoa --</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* --- CẤU HÌNH NỘI DUNG --- */
+        const CONFIG = {
+            musicVolume: 0.5,
+            letters: [
+                "Gửi em yêu,\nCảm ơn em đã đến và làm cuộc sống của anh vui vẻ hơn. Chúc em yêu một mùa Giáng sinh thật ấm áp! ❤️",
+                "Điều ước Giáng sinh của anh 25/12/2025:\n1. Em luôn mỉm cười.\n2. Em học giỏi thi điểm tốt.\n3. Chúng mình mãi bên nhau nhé!. ❤️",
+                "Em biết không?\nÔng già Noel bảo anh là á món quà quý giá nhất năm nay dành cho anh chính là Em đó em yêu của anh ơi:>! 🎁",
+                "Năm sau,\nvà nhiều năm sau nữa,\nanh vẫn muốn được cùng em trang trí cây thông như thế này. Yêu em yêu! ❤️"
+            ],
+            memoryIcons: ['❤️', '🌹', '💋', '💍', '🎁', '🧸']
+        };
+
+        const $ = document.querySelector.bind(document);
+
+        /* --- CORE MANAGER --- */
+        const GameManager = {
+            currentSceneIndex: 0,
+            scenes: ['scene-loading', 'scene-intro', 'scene-memory', 'scene-scratch', 'scene-decor', 'scene-letter'],
+            init() { setTimeout(() => { this.switchScene('scene-intro'); SnowSystem.init(); }, 2000); },
+            nextScene() {
+                const music = $('#bg-music');
+                if (music.paused) { music.volume = CONFIG.musicVolume; music.play().catch(e => console.log(e)); }
+                this.currentSceneIndex++;
+                if (this.currentSceneIndex < this.scenes.length) {
+                    this.switchScene(this.scenes[this.currentSceneIndex]);
+                    this.handleSceneEnter(this.scenes[this.currentSceneIndex]);
+                }
+            },
+            switchScene(id) { document.querySelectorAll('.scene').forEach(s => s.classList.remove('active')); $(`#${id}`).classList.add('active'); },
+            handleSceneEnter(id) {
+                if (id === 'scene-memory') MemoryGame.init();
+                if (id === 'scene-scratch') ScratchGame.init();
+                if (id === 'scene-decor') DecorGame.init();
+                if (id === 'scene-letter') LetterSystem.init();
+            },
+            finishDecor() {
+                for(let i=0; i<30; i++) {
+                    const p = document.createElement('div');
+                    p.style.cssText = `position:fixed; left:50%; top:50%; width:5px; height:5px; background:${['red','gold','lime'][i%3]}; border-radius:50%; transition:1s; z-index:999;`;
+                    document.body.appendChild(p);
+                    setTimeout(() => { p.style.transform = `translate(${(Math.random()-0.5)*300}px, ${(Math.random()-0.5)*300}px)`; p.style.opacity = 0; }, 10);
+                    setTimeout(() => p.remove(), 1000);
+                }
+                setTimeout(() => this.nextScene(), 2000);
+            }
+        };
+
+        /* --- MEMORY GAME --- */
+        const MemoryGame = {
+            flipped: [], matched: 0,
+            init() {
+                const board = $('#memory-board'); board.innerHTML = '';
+                const items = [...CONFIG.memoryIcons, ...CONFIG.memoryIcons].sort(() => 0.5 - Math.random());
+                items.forEach(icon => {
+                    const c = document.createElement('div'); c.className = 'card';
+                    c.innerHTML = `<div class="card-face card-front">${icon}</div><div class="card-face card-back"></div>`;
+                    c.onclick = () => this.flip(c, icon);
+                    board.appendChild(c);
+                });
+            },
+            flip(card, icon) {
+                if(this.flipped.length < 2 && !card.classList.contains('flipped')) {
+                    card.classList.add('flipped'); this.flipped.push({card, icon});
+                    if(this.flipped.length === 2) setTimeout(() => this.check(), 800);
+                }
+            },
+            check() {
+                if(this.flipped[0].icon === this.flipped[1].icon) {
+                    this.matched++;
+                    if(this.matched === CONFIG.memoryIcons.length) setTimeout(() => GameManager.nextScene(), 1000);
+                } else {
+                    this.flipped.forEach(i => i.card.classList.remove('flipped'));
+                }
+                this.flipped = [];
+            }
+        };
+
+        /* --- SCRATCH GAME --- */
+        /* --- SCRATCH GAME --- */
+		const ScratchGame = {
+			init() {
+				const cvs = $('#scratch-canvas');
+				const ctx = cvs.getContext('2d');
+				const box = $('.scratch-container');
+
+				cvs.width = box.offsetWidth;
+				cvs.height = box.offsetHeight;
+
+				// ===== ẢNH LỚP CÀO =====
+				const coverImg = new Image();
+				coverImg.src = 'a1.jpg'; // ← ĐỔI ẢNH Ở ĐÂY
+				coverImg.onload = () => {
+					ctx.drawImage(coverImg, 0, 0, cvs.width, cvs.height);
+				};
+
+				let isDrawing = false;
+
+				const scratch = (x, y) => {
+					ctx.globalCompositeOperation = 'destination-out';
+					ctx.beginPath();
+					ctx.arc(x, y, 25, 0, Math.PI * 2);
+					ctx.fill();
+					check();
+				};
+
+				const check = () => {
+					const data = ctx.getImageData(0,0,cvs.width,cvs.height).data;
+					let count = 0;
+					for(let i = 3; i < data.length; i += 4) {
+						if(data[i] === 0) count++;
+					}
+					if(count > data.length / 4 * 0.4) {
+						cvs.style.transition = 'opacity 1s';
+						cvs.style.opacity = 0;
+						setTimeout(() => GameManager.nextScene(), 1500);
+					}
+				};
+
+				const getPos = (e) => {
+					const r = cvs.getBoundingClientRect();
+					return {
+						x: (e.touches ? e.touches[0].clientX : e.clientX) - r.left,
+						y: (e.touches ? e.touches[0].clientY : e.clientY) - r.top
+					};
+				};
+
+				['mousedown','touchstart'].forEach(e =>
+					cvs.addEventListener(e, ev => {
+						isDrawing = true;
+						const p = getPos(ev);
+						scratch(p.x, p.y);
+					})
+				);
+
+				['mousemove','touchmove'].forEach(e =>
+					cvs.addEventListener(e, ev => {
+						if(isDrawing) {
+							ev.preventDefault();
+							const p = getPos(ev);
+							scratch(p.x, p.y);
+						}
+					}, { passive: false })
+				);
+
+				['mouseup','touchend'].forEach(e =>
+					cvs.addEventListener(e, () => isDrawing = false)
+				);
+			}
+		};
+
+
+        /* --- DECOR GAME (UPDATED FOR NEW TREE) --- */
+        const DecorGame = {
+            count: 0,
+            init() {
+                const tools = document.querySelectorAll('.tool-item');
+                const zone = $('#tree-zone');
+                const handleDrop = (x, y, icon) => {
+                    const el = document.createElement('div'); el.className = 'on-tree'; el.innerText = icon;
+                    el.style.left = x + 'px'; el.style.top = y + 'px';
+                    zone.appendChild(el);
+                    this.count++; if(this.count >= 5) $('#finish-decor-btn').style.display = 'block';
+                };
+                let activeClone = null;
+                tools.forEach(tool => {
+                    tool.addEventListener('touchstart', (e) => {
+                        e.preventDefault(); const t = e.touches[0]; activeClone = tool.cloneNode(true);
+                        activeClone.style.cssText = `position:fixed; left:${t.clientX}px; top:${t.clientY}px; z-index:1000; pointer-events:none; opacity:0.8; transform:scale(1.2);`;
+                        document.body.appendChild(activeClone);
+                    });
+                    tool.addEventListener('touchmove', (e) => { if(activeClone) { const t = e.touches[0]; activeClone.style.left = t.clientX + 'px'; activeClone.style.top = t.clientY + 'px'; }});
+                    tool.addEventListener('touchend', (e) => {
+                        if(activeClone) {
+                            const rect = zone.getBoundingClientRect(); const t = e.changedTouches[0];
+                            if(t.clientX > rect.left && t.clientX < rect.right && t.clientY > rect.top && t.clientY < rect.bottom) {
+                                handleDrop(t.clientX - rect.left, t.clientY - rect.top, tool.innerText);
+                            }
+                            activeClone.remove(); activeClone = null;
+                        }
+                    });
+                    tool.addEventListener('dragstart', e => e.dataTransfer.setData('text', tool.innerText));
+                });
+                zone.addEventListener('dragover', e => e.preventDefault());
+                zone.addEventListener('drop', e => { e.preventDefault(); handleDrop(e.offsetX, e.offsetY, e.dataTransfer.getData('text')); });
+            }
+        };
+
+        /* --- LETTER TREE SYSTEM (UPDATED FOR NEW TREE) --- */
+       /* --- HỆ THỐNG CÂY THÔNG LỜI CHÚC (ĐÃ NÂNG CẤP) --- */
+		const LetterSystem = {
+			init() {
+				const zone = $('#letter-tree-zone');
+				// Xóa sạch đồ cũ
+				zone.querySelectorAll('.hanging-letter, .led-light, .ornament-item').forEach(e => e.remove());
+				
+				// 1. TẠO ĐÈN LED (khoảng 30 bóng)
+				const colors = ['#ff0000', '#ffff00', '#00ffff', '#ff00ff', '#ffffff'];
+				for(let i=0; i<30; i++) {
+					const led = document.createElement('div');
+					led.className = 'led-light';
+					
+					// Logic tam giác: Càng xuống thấp (top tăng) thì chiều ngang (spread) càng rộng
+					const top = 15 + Math.random() * 70; // 15% đến 85% chiều cao
+					const spread = top * 0.7; // Độ rộng tán cây tại điểm đó
+					const left = 50 + (Math.random() - 0.5) * spread * 2;
+					
+					led.style.top = top + '%';
+					led.style.left = left + '%';
+					led.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+					led.style.color = led.style.backgroundColor; // Để dùng cho box-shadow currentColor
+					led.style.animationDelay = Math.random() + 's'; // Nhấp nháy lệch nhau
+					zone.appendChild(led);
+				}
+
+				// 2. TẠO ĐỒ TRANG TRÍ (Vớ, Gậy, Nơ...)
+				const decors = ['🧦', '🍭', '🎀', '🔔', '❄️']; // Vớ, Gậy kẹo, Nơ, Chuông, Tuyết
+				for(let i=0; i<15; i++) {
+					const item = document.createElement('div');
+					item.className = 'ornament-item';
+					item.innerText = decors[Math.floor(Math.random()*decors.length)];
+					
+					const top = 20 + Math.random() * 60; 
+					const spread = top * 0.6; // Hẹp hơn đèn chút để nằm sâu trong tán
+					const left = 50 + (Math.random() - 0.5) * spread * 2;
+					
+					item.style.top = top + '%';
+					item.style.left = left + '%';
+					item.style.fontSize = (1 + Math.random()) + 'rem'; // Kích thước ngẫu nhiên
+					item.style.animationDelay = Math.random() + 's';
+					zone.appendChild(item);
+				}
+
+				// 3. TREO THƯ (QUAN TRỌNG NHẤT)
+				CONFIG.letters.forEach((msg, index) => {
+					const letter = document.createElement('div'); 
+					letter.classList.add('hanging-letter'); 
+					letter.innerText = '💌';
+					
+					// Logic vị trí thư
+					const topPos = 25 + Math.random() * 50; // Tập trung ở giữa thân cây
+					const spread = topPos * 0.8; 
+					const leftPos = 50 + (Math.random() - 0.5) * spread * 1.5; 
+					
+					letter.style.top = topPos + '%'; 
+					letter.style.left = leftPos + '%';
+					letter.style.animationDelay = Math.random() + 's';
+					letter.onclick = () => this.open(msg);
+					zone.appendChild(letter);
+				});
+			},
+
+			open(text) {
+				const modal = $('#reading-modal'); const content = $('#modal-text');
+				modal.style.display = 'flex'; content.innerHTML = '';
+				let i = 0; 
+				function type() { 
+					if (i < text.length) { 
+						content.innerHTML += text.charAt(i) === '\n' ? '<br>' : text.charAt(i); 
+						i++; 
+						if(modal.style.display === 'flex') setTimeout(type, 40); 
+					} 
+				}
+				type();
+			},
+			close() { $('#reading-modal').style.display = 'none'; }
+		};
+
+        /* --- SNOW SYSTEM --- */
+        const SnowSystem = {
+            init() {
+                const cvs = $('#bg-canvas'); const ctx = cvs.getContext('2d');
+                let w = window.innerWidth, h = window.innerHeight; cvs.width = w; cvs.height = h;
+                const flakes = Array.from({length:80},()=>({x:Math.random()*w, y:Math.random()*h, r:Math.random()*3+1, s:Math.random()+0.5}));
+                function loop() {
+                    ctx.clearRect(0,0,w,h); ctx.fillStyle="rgba(255,255,255,0.7)";
+                    flakes.forEach(f=>{ f.y+=f.s; if(f.y>h) f.y=0; ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,Math.PI*2); ctx.fill(); });
+                    requestAnimationFrame(loop);
+                }
+                loop(); window.onresize = () => { w=window.innerWidth; h=window.innerHeight; cvs.width=w; cvs.height=h; };
+            }
+        };
+
+        GameManager.init();
+    </script>
+</body>
+</html>
